@@ -1,0 +1,61 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+// The connection URL lives in prisma.config.ts; Prisma 7 rejects `url` here.
+datasource db {
+  provider = "postgresql"
+}
+
+/// PENDING while the card is asked, AUTHORIZED when the amount is reserved, COMPLETED when it is
+/// captured (the parcel is booked), FAILED when the card declined, RELEASED when the reservation
+/// went back to the customer.
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  COMPLETED
+  FAILED
+  RELEASED
+}
+
+/// One reservation and capture for an accepted order. An order accepted again gets a new payment.
+model Payment {
+  id            String        @id @default(uuid())
+  orderId       String
+  orderNumber   String
+  customerId    String
+  amountCents   Int
+  status        PaymentStatus @default(PENDING)
+  failureReason String?
+  releaseReason String?
+  createdAt     DateTime      @default(now())
+  authorizedAt  DateTime?
+  completedAt   DateTime?
+  releasedAt    DateTime?
+  refunds       Refund[]
+
+  @@index([orderId])
+}
+
+/// Money paid back. The ID is the refund ID orders chose, so a repeated request is one refund.
+model Refund {
+  id          String   @id
+  paymentId   String
+  payment     Payment  @relation(fields: [paymentId], references: [id])
+  orderId     String
+  amountCents Int
+  lineIds     String[]
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+}
+
+/// Events this service has handled (the inbox), so a redelivered event is handled once.
+model ProcessedEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}

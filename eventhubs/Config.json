@@ -1,0 +1,66 @@
+{
+  "UserConfig": {
+    "NamespaceConfig": [
+      {
+        "Type": "EventHub",
+        "Name": "emulatorNs1",
+        "Entities": [
+          {
+            "Name": "items",
+            "PartitionCount": "2",
+            "ConsumerGroups": [
+              {
+                "Name": "orders"
+              }
+            ]
+          },
+          {
+            "Name": "orders",
+            "PartitionCount": "2",
+            "ConsumerGroups": [
+              {
+                "Name": "items"
+              },
+              {
+                "Name": "payments"
+              },
+              {
+                "Name": "deliveries"
+              }
+            ]
+          },
+          {
+            "Name": "payments",
+            "PartitionCount": "2",
+            "ConsumerGroups": [
+              {
+                "Name": "orders"
+              },
+              {
+                "Name": "items"
+              },
+              {
+                "Name": "deliveries"
+              }
+            ]
+          },
+          {
+            "Name": "deliveries",
+            "PartitionCount": "2",
+            "ConsumerGroups": [
+              {
+                "Name": "orders"
+              },
+              {
+                "Name": "payments"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LoggingConfig": {
+      "Type": "File"
+    }
+  }
+}

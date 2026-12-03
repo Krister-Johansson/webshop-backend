@@ -1,0 +1,41 @@
+{
+  "name": "webshop-backend",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Webshop backend: five NestJS subgraphs that talk over Azure Event Hubs, and a Hive Gateway supergraph",
+  "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.21.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "build:packages": "pnpm --filter \"./packages/**\" build",
+    "dev": "pnpm build:packages && pnpm --parallel --stream --filter \"./apps/**\" --filter \"./packages/**\" dev",
+    "build": "pnpm -r build",
+    "lint": "biome check .",
+    "lint:fix": "biome check . --write",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
+    "test": "pnpm build:packages && pnpm -r test",
+    "db:generate": "pnpm --filter \"./apps/**\" run db:generate",
+    "db:migrate": "pnpm --filter \"./apps/**\" run db:migrate",
+    "db:seed": "pnpm --filter \"./apps/**\" run db:seed",
+    "compose": "pnpm --filter @webshop/gateway compose",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/types": "^21.2.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.2",
+    "typescript": "~6.0.3"
+  },
+  "lint-staged": {
+    "*.{ts,js,mjs,cjs,json,md,yaml,yml}": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
+  }
+}

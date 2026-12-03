@@ -1,0 +1,362 @@
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""
+Someone who buys in the shop. There is no sign-in; the shop picks one.
+"""
+type Customer {
+  id: ID!
+  name: String!
+  email: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String!
+  createdAt: DateTime!
+  """
+  Newest first.
+  """
+  orders: [Order!]!
+}
+
+type Query {
+  customers: [Customer!]!
+  customer(id: ID!): Customer
+  """
+  Newest first.
+  """
+  deliveries(status: DeliveryStatus): [Delivery!]!
+  delivery(id: ID!): Delivery
+  deliveryByTrackingNumber(trackingNumber: String!): Delivery
+  items(includeInactive: Boolean! = false): [Item!]!
+  item(id: ID!): Item
+  """
+  Newest first.
+  """
+  orders(status: OrderStatus, customerId: ID): [Order!]!
+  order(id: ID!): Order
+  """
+  Newest first.
+  """
+  payments: [Payment!]!
+  payment(id: ID!): Payment
+}
+
+type Mutation {
+  createCustomer(input: CreateCustomerInput!): Customer!
+  """
+  The parcel reached the customer.
+  """
+  markDelivered(id: ID!): Delivery!
+  createItem(input: CreateItemInput!): Item!
+  updateItem(id: ID!, input: UpdateItemInput!): Item!
+  """
+  Sets how many are on the shelf.
+  """
+  setItemStock(id: ID!, stock: Int!): Item!
+  """
+  Checkout. The order waits as PLACED for the admin.
+  """
+  placeOrder(input: PlaceOrderInput!): Order!
+  """
+  Accepts a placed order and asks payments to charge it.
+  """
+  acceptOrder(id: ID!): Order!
+  """
+  Cancels the order; a paid order is refunded.
+  """
+  cancelOrder(id: ID!, reason: String): Order!
+  """
+  Takes a line off the order and sets the item out of stock; a paid line is refunded.
+  """
+  markLineOutOfStock(lineId: ID!): Order!
+  """
+  Refunds every active line of a paid order.
+  """
+  refundOrder(id: ID!): Order!
+  """
+  Refunds one line of a paid order.
+  """
+  refundLine(lineId: ID!): Order!
+}
+
+type DeliveryAddress {
+  name: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String!
+}
+
+type Delivery {
+  id: ID!
+  orderId: ID!
+  orderNumber: String!
+  """
+  Empty when the booking failed.
+  """
+  trackingNumber: String
+  carrier: String!
+  status: DeliveryStatus!
+  """
+  Why the carrier would not take the parcel.
+  """
+  failureReason: String
+  address: DeliveryAddress!
+  createdAt: DateTime!
+  deliveredAt: DateTime
+  order: Order!
+}
+
+type Order {
+  id: ID!
+  """
+  The latest parcel.
+  """
+  delivery: Delivery
+  """
+  The number people use, such as WS-1001.
+  """
+  number: String!
+  customerId: ID!
+  status: OrderStatus!
+  lines: [OrderLine!]!
+  """
+  What the customer pays: the active lines.
+  """
+  totalCents: Int!
+  """
+  What has been paid back.
+  """
+  refundedCents: Int!
+  shippingAddress: ShippingAddress!
+  trackingNumber: String
+  carrier: String
+  """
+  Payments has taken the reserved money, so lines can be refunded.
+  """
+  paymentCaptured: Boolean!
+  """
+  Why the last payment or delivery failed.
+  """
+  failureReason: String
+  history: [OrderHistoryEntry!]!
+  allowedActions: [OrderAction!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  customer: Customer!
+  """
+  The latest payment.
+  """
+  payment: Payment
+  """
+  Every payment, newest first.
+  """
+  payments: [Payment!]!
+}
+
+"""
+A product in the catalog.
+"""
+type Item {
+  id: ID!
+  sku: String!
+  name: String!
+  description: String!
+  """
+  Price in öre (1/100 SEK).
+  """
+  priceCents: Int!
+  imageUrl: String
+  """
+  On the shelf, reserved units included.
+  """
+  stock: Int!
+  active: Boolean!
+  updatedAt: DateTime!
+  """
+  Units held by placed orders that are not paid yet.
+  """
+  reserved: Int!
+  """
+  What a new order can still get: stock minus reserved.
+  """
+  available: Int!
+}
+
+type ShippingAddress {
+  name: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String!
+}
+
+type OrderLine {
+  id: ID!
+  itemId: ID!
+  """
+  The catalog item, with its current stock, from the items subgraph.
+  """
+  item: Item!
+  """
+  The item name when the order was placed.
+  """
+  name: String!
+  sku: String!
+  unitPriceCents: Int!
+  quantity: Int!
+  totalCents: Int!
+  status: OrderLineStatus!
+  allowedActions: [OrderLineAction!]!
+}
+
+type OrderHistoryEntry {
+  id: ID!
+  """
+  The event or action, such as OrderPlaced or PaymentCompleted.
+  """
+  type: String!
+  note: String!
+  at: DateTime!
+}
+
+type PaymentRefund {
+  id: ID!
+  amountCents: Int!
+  """
+  The order lines this refund paid back.
+  """
+  lineIds: [ID!]!
+  createdAt: DateTime!
+}
+
+type Payment {
+  id: ID!
+  orderId: ID!
+  orderNumber: String!
+  amountCents: Int!
+  refundedCents: Int!
+  status: PaymentStatus!
+  failureReason: String
+  refunds: [PaymentRefund!]!
+  """
+  Why the reserved money was released.
+  """
+  releaseReason: String
+  createdAt: DateTime!
+  """
+  When the amount was reserved.
+  """
+  authorizedAt: DateTime
+  """
+  When the reserved amount was captured.
+  """
+  completedAt: DateTime
+  releasedAt: DateTime
+  order: Order!
+}
+
+enum DeliveryStatus {
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+enum OrderLineStatus {
+  ACTIVE
+  OUT_OF_STOCK
+  REFUND_PENDING
+  REFUNDED
+}
+
+"""
+What the admin can do with the line now.
+"""
+enum OrderLineAction {
+  MARK_OUT_OF_STOCK
+  REFUND
+}
+
+"""
+PLACED waits for the admin. ACCEPTED waits for payments to reserve the money. PAYMENT_RESERVED waits for a parcel. SHIPPED has a tracking number; payments then captures the money. PAYMENT_FAILED and DELIVERY_FAILED wait for the admin.
+"""
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PAYMENT_RESERVED
+  SHIPPED
+  DELIVERED
+  PAYMENT_FAILED
+  DELIVERY_FAILED
+  CANCELLED
+  REFUNDED
+}
+
+"""
+What the admin can do with the order now.
+"""
+enum OrderAction {
+  ACCEPT
+  CANCEL
+  REFUND
+}
+
+"""
+AUTHORIZED: the amount is reserved on the card. COMPLETED: captured once the parcel was booked. RELEASED: the reservation went back to the customer.
+"""
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  COMPLETED
+  FAILED
+  RELEASED
+}
+
+input CreateCustomerInput {
+  name: String!
+  email: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String! = "SE"
+}
+
+input CreateItemInput {
+  sku: String!
+  name: String!
+  description: String! = ""
+  priceCents: Int!
+  imageUrl: String
+  stock: Int! = 0
+}
+
+input UpdateItemInput {
+  name: String
+  description: String
+  priceCents: Int
+  imageUrl: String
+  active: Boolean
+}
+
+input PlaceOrderInput {
+  customerId: ID!
+  lines: [OrderLineInput!]!
+  shippingAddress: ShippingAddressInput!
+}
+
+input OrderLineInput {
+  itemId: ID!
+  quantity: Int!
+}
+
+input ShippingAddressInput {
+  name: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String! = "SE"
+}

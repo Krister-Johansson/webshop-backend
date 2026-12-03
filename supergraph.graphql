@@ -1,0 +1,418 @@
+schema @link(url: "https://specs.apollo.dev/link/v1.0") @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION) {
+  query: Query
+  mutation: Mutation
+}
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__field(
+  graph: join__Graph
+  requires: join__FieldSet
+  provides: join__FieldSet
+  type: String
+  external: Boolean
+  override: String
+  usedOverridden: Boolean
+) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @join__implements(graph: join__Graph!, interface: String!) repeatable on OBJECT | INTERFACE
+
+directive @join__type(
+  graph: join__Graph!
+  key: join__FieldSet
+  extension: Boolean! = false
+  resolvable: Boolean! = true
+  isInterfaceObject: Boolean! = false
+) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on UNION
+
+scalar join__FieldSet
+
+directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+enum join__Graph {
+  CUSTOMERS @join__graph(name: "customers", url: "http://localhost:4003/graphql")
+  DELIVERIES @join__graph(name: "deliveries", url: "http://localhost:4005/graphql")
+  ITEMS @join__graph(name: "items", url: "http://localhost:4001/graphql")
+  ORDERS @join__graph(name: "orders", url: "http://localhost:4002/graphql")
+  PAYMENTS @join__graph(name: "payments", url: "http://localhost:4004/graphql")
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime @join__type(graph: CUSTOMERS) @join__type(graph: DELIVERIES) @join__type(graph: ITEMS) @join__type(graph: ORDERS) @join__type(graph: PAYMENTS)
+
+"""
+Someone who buys in the shop. There is no sign-in; the shop picks one.
+"""
+type Customer @join__type(graph: CUSTOMERS, key: "id") @join__type(graph: ORDERS, key: "id") {
+  id: ID!
+  name: String! @join__field(graph: CUSTOMERS)
+  email: String! @join__field(graph: CUSTOMERS)
+  street: String! @join__field(graph: CUSTOMERS)
+  postalCode: String! @join__field(graph: CUSTOMERS)
+  city: String! @join__field(graph: CUSTOMERS)
+  country: String! @join__field(graph: CUSTOMERS)
+  createdAt: DateTime! @join__field(graph: CUSTOMERS)
+  """
+  Newest first.
+  """
+  orders: [Order!]! @join__field(graph: ORDERS)
+}
+
+type Query @join__type(graph: CUSTOMERS) @join__type(graph: DELIVERIES) @join__type(graph: ITEMS) @join__type(graph: ORDERS) @join__type(graph: PAYMENTS) {
+  customers: [Customer!]! @join__field(graph: CUSTOMERS)
+  customer(id: ID!): Customer @join__field(graph: CUSTOMERS)
+  """
+  Newest first.
+  """
+  deliveries(status: DeliveryStatus): [Delivery!]! @join__field(graph: DELIVERIES)
+  delivery(id: ID!): Delivery @join__field(graph: DELIVERIES)
+  deliveryByTrackingNumber(trackingNumber: String!): Delivery @join__field(graph: DELIVERIES)
+  items(includeInactive: Boolean! = false): [Item!]! @join__field(graph: ITEMS)
+  item(id: ID!): Item @join__field(graph: ITEMS)
+  """
+  Newest first.
+  """
+  orders(status: OrderStatus, customerId: ID): [Order!]! @join__field(graph: ORDERS)
+  order(id: ID!): Order @join__field(graph: ORDERS)
+  """
+  Newest first.
+  """
+  payments: [Payment!]! @join__field(graph: PAYMENTS)
+  payment(id: ID!): Payment @join__field(graph: PAYMENTS)
+}
+
+type Mutation @join__type(graph: CUSTOMERS) @join__type(graph: DELIVERIES) @join__type(graph: ITEMS) @join__type(graph: ORDERS) {
+  createCustomer(input: CreateCustomerInput!): Customer! @join__field(graph: CUSTOMERS)
+  """
+  The parcel reached the customer.
+  """
+  markDelivered(id: ID!): Delivery! @join__field(graph: DELIVERIES)
+  createItem(input: CreateItemInput!): Item! @join__field(graph: ITEMS)
+  updateItem(id: ID!, input: UpdateItemInput!): Item! @join__field(graph: ITEMS)
+  """
+  Sets how many are on the shelf.
+  """
+  setItemStock(id: ID!, stock: Int!): Item! @join__field(graph: ITEMS)
+  """
+  Checkout. The order waits as PLACED for the admin.
+  """
+  placeOrder(input: PlaceOrderInput!): Order! @join__field(graph: ORDERS)
+  """
+  Accepts a placed order and asks payments to charge it.
+  """
+  acceptOrder(id: ID!): Order! @join__field(graph: ORDERS)
+  """
+  Cancels the order; a paid order is refunded.
+  """
+  cancelOrder(id: ID!, reason: String): Order! @join__field(graph: ORDERS)
+  """
+  Takes a line off the order and sets the item out of stock; a paid line is refunded.
+  """
+  markLineOutOfStock(lineId: ID!): Order! @join__field(graph: ORDERS)
+  """
+  Refunds every active line of a paid order.
+  """
+  refundOrder(id: ID!): Order! @join__field(graph: ORDERS)
+  """
+  Refunds one line of a paid order.
+  """
+  refundLine(lineId: ID!): Order! @join__field(graph: ORDERS)
+}
+
+type DeliveryAddress @join__type(graph: DELIVERIES) {
+  name: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String!
+}
+
+type Delivery @join__type(graph: DELIVERIES, key: "id") {
+  id: ID!
+  orderId: ID!
+  orderNumber: String!
+  """
+  Empty when the booking failed.
+  """
+  trackingNumber: String
+  carrier: String!
+  status: DeliveryStatus!
+  """
+  Why the carrier would not take the parcel.
+  """
+  failureReason: String
+  address: DeliveryAddress!
+  createdAt: DateTime!
+  deliveredAt: DateTime
+  order: Order!
+}
+
+type Order @join__type(graph: DELIVERIES, key: "id") @join__type(graph: ORDERS, key: "id") @join__type(graph: PAYMENTS, key: "id") {
+  id: ID!
+  """
+  The latest parcel.
+  """
+  delivery: Delivery @join__field(graph: DELIVERIES)
+  """
+  The number people use, such as WS-1001.
+  """
+  number: String! @join__field(graph: ORDERS)
+  customerId: ID! @join__field(graph: ORDERS)
+  status: OrderStatus! @join__field(graph: ORDERS)
+  lines: [OrderLine!]! @join__field(graph: ORDERS)
+  """
+  What the customer pays: the active lines.
+  """
+  totalCents: Int! @join__field(graph: ORDERS)
+  """
+  What has been paid back.
+  """
+  refundedCents: Int! @join__field(graph: ORDERS)
+  shippingAddress: ShippingAddress! @join__field(graph: ORDERS)
+  trackingNumber: String @join__field(graph: ORDERS)
+  carrier: String @join__field(graph: ORDERS)
+  """
+  Payments has taken the reserved money, so lines can be refunded.
+  """
+  paymentCaptured: Boolean! @join__field(graph: ORDERS)
+  """
+  Why the last payment or delivery failed.
+  """
+  failureReason: String @join__field(graph: ORDERS)
+  history: [OrderHistoryEntry!]! @join__field(graph: ORDERS)
+  allowedActions: [OrderAction!]! @join__field(graph: ORDERS)
+  createdAt: DateTime! @join__field(graph: ORDERS)
+  updatedAt: DateTime! @join__field(graph: ORDERS)
+  customer: Customer! @join__field(graph: ORDERS)
+  """
+  The latest payment.
+  """
+  payment: Payment @join__field(graph: PAYMENTS)
+  """
+  Every payment, newest first.
+  """
+  payments: [Payment!]! @join__field(graph: PAYMENTS)
+}
+
+"""
+A product in the catalog.
+"""
+type Item @join__type(graph: ITEMS, key: "id") @join__type(graph: ORDERS, key: "id", resolvable: false) {
+  id: ID!
+  sku: String! @join__field(graph: ITEMS)
+  name: String! @join__field(graph: ITEMS)
+  description: String! @join__field(graph: ITEMS)
+  """
+  Price in öre (1/100 SEK).
+  """
+  priceCents: Int! @join__field(graph: ITEMS)
+  imageUrl: String @join__field(graph: ITEMS)
+  """
+  On the shelf, reserved units included.
+  """
+  stock: Int! @join__field(graph: ITEMS)
+  active: Boolean! @join__field(graph: ITEMS)
+  updatedAt: DateTime! @join__field(graph: ITEMS)
+  """
+  Units held by placed orders that are not paid yet.
+  """
+  reserved: Int! @join__field(graph: ITEMS)
+  """
+  What a new order can still get: stock minus reserved.
+  """
+  available: Int! @join__field(graph: ITEMS)
+}
+
+type ShippingAddress @join__type(graph: ORDERS) {
+  name: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String!
+}
+
+type OrderLine @join__type(graph: ORDERS) {
+  id: ID!
+  itemId: ID!
+  """
+  The catalog item, with its current stock, from the items subgraph.
+  """
+  item: Item!
+  """
+  The item name when the order was placed.
+  """
+  name: String!
+  sku: String!
+  unitPriceCents: Int!
+  quantity: Int!
+  totalCents: Int!
+  status: OrderLineStatus!
+  allowedActions: [OrderLineAction!]!
+}
+
+type OrderHistoryEntry @join__type(graph: ORDERS) {
+  id: ID!
+  """
+  The event or action, such as OrderPlaced or PaymentCompleted.
+  """
+  type: String!
+  note: String!
+  at: DateTime!
+}
+
+type PaymentRefund @join__type(graph: PAYMENTS) {
+  id: ID!
+  amountCents: Int!
+  """
+  The order lines this refund paid back.
+  """
+  lineIds: [ID!]!
+  createdAt: DateTime!
+}
+
+type Payment @join__type(graph: PAYMENTS, key: "id") {
+  id: ID!
+  orderId: ID!
+  orderNumber: String!
+  amountCents: Int!
+  refundedCents: Int!
+  status: PaymentStatus!
+  failureReason: String
+  refunds: [PaymentRefund!]!
+  """
+  Why the reserved money was released.
+  """
+  releaseReason: String
+  createdAt: DateTime!
+  """
+  When the amount was reserved.
+  """
+  authorizedAt: DateTime
+  """
+  When the reserved amount was captured.
+  """
+  completedAt: DateTime
+  releasedAt: DateTime
+  order: Order!
+}
+
+enum DeliveryStatus @join__type(graph: DELIVERIES) {
+  SHIPPED @join__enumValue(graph: DELIVERIES)
+  DELIVERED @join__enumValue(graph: DELIVERIES)
+  CANCELLED @join__enumValue(graph: DELIVERIES)
+  FAILED @join__enumValue(graph: DELIVERIES)
+}
+
+enum OrderLineStatus @join__type(graph: ORDERS) {
+  ACTIVE @join__enumValue(graph: ORDERS)
+  OUT_OF_STOCK @join__enumValue(graph: ORDERS)
+  REFUND_PENDING @join__enumValue(graph: ORDERS)
+  REFUNDED @join__enumValue(graph: ORDERS)
+}
+
+"""
+What the admin can do with the line now.
+"""
+enum OrderLineAction @join__type(graph: ORDERS) {
+  MARK_OUT_OF_STOCK @join__enumValue(graph: ORDERS)
+  REFUND @join__enumValue(graph: ORDERS)
+}
+
+"""
+PLACED waits for the admin. ACCEPTED waits for payments to reserve the money. PAYMENT_RESERVED waits for a parcel. SHIPPED has a tracking number; payments then captures the money. PAYMENT_FAILED and DELIVERY_FAILED wait for the admin.
+"""
+enum OrderStatus @join__type(graph: ORDERS) {
+  PLACED @join__enumValue(graph: ORDERS)
+  ACCEPTED @join__enumValue(graph: ORDERS)
+  PAYMENT_RESERVED @join__enumValue(graph: ORDERS)
+  SHIPPED @join__enumValue(graph: ORDERS)
+  DELIVERED @join__enumValue(graph: ORDERS)
+  PAYMENT_FAILED @join__enumValue(graph: ORDERS)
+  DELIVERY_FAILED @join__enumValue(graph: ORDERS)
+  CANCELLED @join__enumValue(graph: ORDERS)
+  REFUNDED @join__enumValue(graph: ORDERS)
+}
+
+"""
+What the admin can do with the order now.
+"""
+enum OrderAction @join__type(graph: ORDERS) {
+  ACCEPT @join__enumValue(graph: ORDERS)
+  CANCEL @join__enumValue(graph: ORDERS)
+  REFUND @join__enumValue(graph: ORDERS)
+}
+
+"""
+AUTHORIZED: the amount is reserved on the card. COMPLETED: captured once the parcel was booked. RELEASED: the reservation went back to the customer.
+"""
+enum PaymentStatus @join__type(graph: PAYMENTS) {
+  PENDING @join__enumValue(graph: PAYMENTS)
+  AUTHORIZED @join__enumValue(graph: PAYMENTS)
+  COMPLETED @join__enumValue(graph: PAYMENTS)
+  FAILED @join__enumValue(graph: PAYMENTS)
+  RELEASED @join__enumValue(graph: PAYMENTS)
+}
+
+input CreateCustomerInput @join__type(graph: CUSTOMERS) {
+  name: String!
+  email: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String! = "SE"
+}
+
+input CreateItemInput @join__type(graph: ITEMS) {
+  sku: String!
+  name: String!
+  description: String! = ""
+  priceCents: Int!
+  imageUrl: String
+  stock: Int! = 0
+}
+
+input UpdateItemInput @join__type(graph: ITEMS) {
+  name: String
+  description: String
+  priceCents: Int
+  imageUrl: String
+  active: Boolean
+}
+
+input PlaceOrderInput @join__type(graph: ORDERS) {
+  customerId: ID!
+  lines: [OrderLineInput!]!
+  shippingAddress: ShippingAddressInput!
+}
+
+input OrderLineInput @join__type(graph: ORDERS) {
+  itemId: ID!
+  quantity: Int!
+}
+
+input ShippingAddressInput @join__type(graph: ORDERS) {
+  name: String!
+  street: String!
+  postalCode: String!
+  city: String!
+  country: String! = "SE"
+}

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://biomejs.dev/schemas/latest/schema.json",
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 100,
+    "formatWithErrors": true
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "trailingCommas": "all"
+    },
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "style": {
+        "useImportType": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["webshop-frontend/**", "**/webshop-frontend", "**/webshop-frontend/**"],
+                "message": "The backend must not import from the frontend. The supergraph schema is the contract."
+              },
+              {
+                "group": [
+                  "**/apps/*/src/**",
+                  "@webshop/items*",
+                  "@webshop/orders*",
+                  "@webshop/customers*",
+                  "@webshop/payments*",
+                  "@webshop/deliveries*"
+                ],
+                "message": "A service must not import from another service. Share event contracts through @webshop/events."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/coverage",
+      "!**/node_modules",
+      "!**/prisma/migrations",
+      "!**/src/generated",
+      "!**/schema.gql",
+      "!**/supergraph.graphql",
+      "!**/schema.graphql"
+    ]
+  }
+}

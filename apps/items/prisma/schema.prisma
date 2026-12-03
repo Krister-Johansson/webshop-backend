@@ -1,0 +1,58 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+// The connection URL lives in prisma.config.ts; Prisma 7 rejects `url` here.
+datasource db {
+  provider = "postgresql"
+}
+
+/// A product in the catalog. `stock` is what is on the shelf; reservations hold part of it.
+model Item {
+  id           String        @id @default(uuid())
+  sku          String        @unique
+  name         String
+  description  String        @default("")
+  priceCents   Int
+  imageUrl     String?
+  stock        Int           @default(0)
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  reservations Reservation[]
+}
+
+/// RESERVED when the order is placed, COMMITTED (taken off the shelf) when it is paid, RELEASED
+/// when it is cancelled or the line went out of stock, RETURNED when a paid line is refunded.
+enum ReservationStatus {
+  RESERVED
+  COMMITTED
+  RELEASED
+  RETURNED
+}
+
+/// One order line's hold on an item.
+model Reservation {
+  id        String            @id @default(uuid())
+  orderId   String
+  lineId    String            @unique
+  itemId    String
+  item      Item              @relation(fields: [itemId], references: [id])
+  quantity  Int
+  status    ReservationStatus @default(RESERVED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([orderId])
+  @@index([itemId, status])
+}
+
+/// Events this service has handled (the inbox), so a redelivered event is handled once.
+model ProcessedEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}

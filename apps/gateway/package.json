@@ -1,0 +1,29 @@
+{
+  "name": "@webshop/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hive Gateway: composes the five subgraphs into the supergraph the frontends call",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "compose": "node src/write-schema.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@graphql-hive/gateway-runtime": "^3.0.1",
+    "@graphql-mesh/transport-http": "^2.0.0",
+    "@theguild/federation-composition": "^0.28.0",
+    "graphql": "^16.15.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "rimraf": "^6.1.4",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Packages that may run install scripts.
+allowBuilds:
+  "@apollo/protobufjs": false
+  "@nestjs/core": false
+  "@parcel/watcher": false
+  "@prisma/engines": true
+  "@swc/core": true
+  esbuild: true
+  prisma: true
+  protobufjs: false
+  unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - "@biomejs/biome@2.6.10"
+  - "@biomejs/cli-android-arm64@2.6.10"
+  - "@biomejs/cli-android-x64@2.6.10"
+  - "@biomejs/cli-darwin-arm64@2.6.10"
+  - "@biomejs/cli-darwin-x64@2.6.10"
+  - "@biomejs/cli-linux-arm64-musl@2.6.10"
+  - "@biomejs/cli-linux-arm64@2.6.10"
+  - "@biomejs/cli-linux-x64-musl@2.6.10"
+  - "@biomejs/cli-linux-x64@2.6.10"
+  - "@biomejs/cli-win32-arm64@2.6.10"
+  - "@biomejs/cli-win32-x64@2.6.10"

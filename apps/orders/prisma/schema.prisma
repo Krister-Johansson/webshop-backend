@@ -1,0 +1,122 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+// The connection URL lives in prisma.config.ts; Prisma 7 rejects `url` here.
+datasource db {
+  provider = "postgresql"
+}
+
+/// Where an order is. The admin accepts or cancels a PLACED order. Payments reserves the money
+/// (PAYMENT_RESERVED), deliveries books the parcel (SHIPPED, then payments captures), and the admin
+/// marks it DELIVERED. PAYMENT_FAILED and DELIVERY_FAILED wait for the admin to accept again or
+/// cancel; after a failed delivery the reserved money is released.
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PAYMENT_RESERVED
+  SHIPPED
+  DELIVERED
+  PAYMENT_FAILED
+  DELIVERY_FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum LineStatus {
+  ACTIVE
+  OUT_OF_STOCK
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  COMPLETED
+}
+
+/// A copy of each item's name and price, kept current by ItemUpserted events.
+model CatalogItem {
+  id         String   @id
+  sku        String
+  name       String
+  priceCents Int
+  active     Boolean
+  updatedAt  DateTime @updatedAt
+}
+
+model Order {
+  id                 String         @id @default(uuid())
+  number             Int            @unique @default(autoincrement())
+  customerId         String
+  status             OrderStatus    @default(PLACED)
+  shippingName       String
+  shippingStreet     String
+  shippingPostalCode String
+  shippingCity       String
+  shippingCountry    String
+  paymentId          String?
+  /// When payments captured the reserved money; refunds need it.
+  paymentCapturedAt  DateTime?
+  failureReason      String?
+  trackingNumber     String?
+  carrier            String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  lines              OrderLine[]
+  history            OrderHistory[]
+  refunds            Refund[]
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model OrderLine {
+  id             String     @id @default(uuid())
+  orderId        String
+  order          Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position       Int
+  itemId         String
+  sku            String
+  name           String
+  unitPriceCents Int
+  quantity       Int
+  status         LineStatus @default(ACTIVE)
+
+  @@index([orderId])
+}
+
+/// What happened to an order, oldest first, for the order pages.
+model OrderHistory {
+  id      String   @id @default(uuid())
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type    String
+  note    String
+  at      DateTime @default(now())
+
+  @@index([orderId, at])
+}
+
+model Refund {
+  id          String       @id @default(uuid())
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  lineIds     String[]
+  amountCents Int
+  status      RefundStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  completedAt DateTime?
+
+  @@index([orderId])
+}
+
+/// Events this service has handled (the inbox), so a redelivered event is handled once.
+model ProcessedEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}

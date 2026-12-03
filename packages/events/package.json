@@ -1,0 +1,39 @@
+{
+  "name": "@webshop/events",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Event contracts and the Event Hubs bus the webshop services share",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@azure/event-hubs": "^6.0.4",
+    "@azure/eventhubs-checkpointstore-blob": "^2.0.0",
+    "@azure/storage-blob": "^12.34.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.6.3"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@types/node": "^26.6.11",
+    "reflect-metadata": "^0.2.2",
+    "rimraf": "^6.1.4",
+    "rxjs": "^7.8.2",
+    "typescript": "~6.0.3"
+  }
+}

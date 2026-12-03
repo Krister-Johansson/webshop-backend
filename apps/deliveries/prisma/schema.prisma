@@ -1,0 +1,61 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+// The connection URL lives in prisma.config.ts; Prisma 7 rejects `url` here.
+datasource db {
+  provider = "postgresql"
+}
+
+/// Where an order goes, kept from OrderPlaced until it is paid.
+model ShippingInfo {
+  orderId     String   @id
+  orderNumber String
+  name        String
+  street      String
+  postalCode  String
+  city        String
+  country     String
+  cancelled   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+/// FAILED when the carrier would not take the parcel; the order can be accepted again.
+enum DeliveryStatus {
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+/// A parcel, booked once the payment is reserved. An order accepted again after a failed booking
+/// gets a new one.
+model Delivery {
+  id             String         @id @default(uuid())
+  orderId        String
+  orderNumber    String
+  trackingNumber String?        @unique
+  carrier        String
+  status         DeliveryStatus @default(SHIPPED)
+  failureReason  String?
+  name           String
+  street         String
+  postalCode     String
+  city           String
+  country        String
+  createdAt      DateTime       @default(now())
+  deliveredAt    DateTime?
+  cancelledAt    DateTime?
+
+  @@index([orderId])
+}
+
+/// Events this service has handled (the inbox), so a redelivered event is handled once.
+model ProcessedEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}

@@ -1,0 +1,23 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+// The connection URL lives in prisma.config.ts; Prisma 7 rejects `url` here.
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  street     String
+  postalCode String
+  city       String
+  country    String   @default("SE")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
